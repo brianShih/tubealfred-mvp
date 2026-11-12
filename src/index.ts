@@ -5,7 +5,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { registerContractTools } from "./tools.js";
 
 const NAME = "tubealfred-mvp";
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 
 async function runStdio(): Promise<void> {
   const server = new McpServer({ name: NAME, version: VERSION });

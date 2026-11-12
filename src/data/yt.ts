@@ -6,6 +6,8 @@ const UA =
 /** Generic, non-personal consent cookies: stabilise HTML pages for all regions. */
 const ANON_COOKIE = "CONSENT=YES+cb.20210328-17-p0.en+FX+419; SOCS=CAI";
 
+const RETRY_AFTER_CAP_MS = 10_000;
+
 const CACHE_TTL_MS = 90_000;
 const cache = new Map<string, { expires: number; value: unknown }>();
 
@@ -31,15 +33,26 @@ async function cached(key: string, load: () => Promise<unknown>): Promise<unknow
   return value;
 }
 
+/** Post/GET transport with a 429/5xx single retry per upstream guidance. */
+async function fetchOnce(url: string, init: RequestInit): Promise<{ res: Response; text: string }> {
+  const res = await fetch(url, init);
+  const text = await res.text();
+  if ((res.status === 429 || (res.status >= 500 && res.status < 600)) && init.method === "POST") {
+    const retry = Math.min(Number(res.headers.get("retry-after") ?? 5) * 1000, RETRY_AFTER_CAP_MS);
+    if (retry > 0) {
+      await new Promise((r) => setTimeout(r, retry));
+      const second = await fetch(url, init);
+      return { res: second, text: await second.text() };
+    }
+  }
+  return { res, text };
+}
+
 /** POST to a youtubei endpoint and return parsed JSON (any). */
-export async function innertube(
-  endpoint: string,
-  body: Record<string, unknown>,
-  gl = "US"
-): Promise<any> {
+export async function innertube(endpoint: string, body: Record<string, unknown>, gl = "US"): Promise<any> {
   const key = `i:${endpoint}:${gl}:${JSON.stringify(body)}`;
   return (await cached(key, async () => {
-    const res = await fetch(`${BASE}/youtubei/v1/${endpoint}?prettyPrint=false`, {
+    const { res, text } = await fetchOnce(`${BASE}/youtubei/v1/${endpoint}?prettyPrint=false`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -52,8 +65,12 @@ export async function innertube(
         ...body,
       }),
     });
-    if (!res.ok) throw new Error(`innertube ${endpoint} HTTP ${res.status}`);
-    return res.json();
+    if (!res.ok) {
+      let detail = text.slice(0, 160);
+      try { detail = JSON.parse(text)?.error?.message ?? detail; } catch { /* raw */ }
+      throw new Error(`innertube ${endpoint} HTTP ${res.status}: ${detail}`);
+    }
+    return JSON.parse(text);
   })) as any;
 }
 
