@@ -62,3 +62,20 @@ MVP 達到「契約驅動、免金鑰、可實測」的目標，7/8 工具回真
   Windows 下大輸出 `process.exit` 截斷 flush（0xC0000409）→改 `process.exitCode`。
 - 仍未支援：trending（上游封鎖）、channel_playlists/community（未取得有效 keyless tab 參數）。
 
+## 第三至六階段複核（2026-11-12，v0.3.0 → v0.4.0）
+
+- **階段三（b27549c）**：契約達原版全對稱 35 操作（30 公開 MCP 工具）。補 shorts/streams 分頁
+  （grid-first 續頁 token——tabs 的續頁用第一個 continuationItemRenderer，修正頁式選錯）、
+  hashtag 分頁、官方 API fallback 層 `ytdata.ts`（trending/頻道播放清單，需 `TUBEALFRED_MVP_YT_API_KEY`）。
+  FEtrending 連三種新 clientVersion 都 400，確認只剩官方 API 可救。
+- **階段四（22fe193）**：InnerTube 客戶端 429/5xx 單次重試（`Retry-After` ≤10s）、MIT LICENSE、
+  CHANGELOG、CI workflow、`npm pack` 46kB 就緒。
+- **階段五（cbbe6c8）**：三件研究 skills、plugin.json/mcp.json、`.mcpb`（4.5MB 含 prod
+  node_modules，解包即用已驗證）、AGENTS.md。archiver 語法錯誤兩修（data 函式契約、pointer API）。
+- **階段六（6583c18）**：JSON 帳本錢包（free/plus/pro 月配額）、REST 逐呼叫扣費
+  （`x-credits-*` 標頭、402 餘額不足）、金鑰端點（bootstrap/admin）、Google OAuth 掛鉤
+  （無憑證時 501 有提示）、Dockerfile/compose/.env.example。
+- **測試**：13/13（smoke 6 + CLI 4 + REST 1 + wallet 2）；dev-check 20/20；邊界 12/12。
+- 未實測：docker build（無保證本機有 docker daemon）、真 Google OAuth（需憑證）、npm 發布、
+  .mcpb 在 Claude Desktop 的正式安裝、Cursor 插件 schema 驗證。
+
