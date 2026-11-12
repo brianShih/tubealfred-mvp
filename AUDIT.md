@@ -48,3 +48,17 @@
 
 MVP 達到「契約驅動、免金鑰、可實測」的目標，7/8 工具回真實資料，1 項誠實不可用。
 審核發現的 2 個問題已修復並有回歸保護。可進入階段二（分頁/批次/擴充/REST）。
+
+## 第二階段複核（2026-11-12，0.2.0）
+
+- 契約 8 → **29 操作**（26 公開 MCP 工具 + REST-only 完整字幕稿 + 2 個 `unbacked` gap）。
+- 新增能力經逐項探測後實作：頻道 shorts/streams（shorts 走驗證過的 protobuf 參數、
+  streams 走 HTML 路由）、播放清單 metadata/內容/分頁（VL browse）、相關片+分頁、
+  建議詞（suggestqueries JSONP）、Hashtag、留言分頁、回覆鏈（回覆 ID 以父留言為前綴過濾）、
+  影片/頻道批次（≤50）。dev-check **20/20**。
+- REST 層：契約驅動路由、`x-api-key` 鑑權、60 rpm 限流、`Idempotency-Key` 24h 重放、
+  unbacked 501；CLI 契約查表分派。測試 11/11（smoke 6 + CLI 4 + REST 1）。
+- 階段二發現並修復：tabs 初始資料重複 `JSON.parse` 兩處失敗→修；
+  Windows 下大輸出 `process.exit` 截斷 flush（0xC0000409）→改 `process.exitCode`。
+- 仍未支援：trending（上游封鎖）、channel_playlists/community（未取得有效 keyless tab 參數）。
+

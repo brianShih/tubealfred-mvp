@@ -57,6 +57,8 @@ for (const op of contract.operations) {
 
 const handlers = readFileSync(handlersPath, "utf8");
 for (const op of contract.operations) {
+  const supported = op.mcp.public || !(op.note && op.note.startsWith("unbacked"));
+  if (!supported) continue; // documented parity gap (REST 501)
   const keyRe = new RegExp(`(?:^|[\\s,{])${op.id}\\s*:`, "m");
   if (!keyRe.test(handlers)) {
     fail(`op "${op.id}" has no handler in src/handlers.ts`);

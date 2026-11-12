@@ -44,3 +44,13 @@ export function pickText(any: unknown): string | null {
   }
   return null;
 }
+
+/** Token of the LAST continuationItemRenderer — paged lists append it at the end. */
+export function lastContinuationToken(obj: unknown): string | null {
+  const items = deepFindAll(obj, "continuationItemRenderer");
+  for (let i = items.length - 1; i >= 0; i--) {
+    const token = deepFind(items[i], "token");
+    if (typeof token === "string" && token.length > 20) return token;
+  }
+  return null;
+}

@@ -15,6 +15,9 @@ function paramToZod(p: ContractParam): z.ZodTypeAny {
     case "boolean":
       base = z.boolean();
       break;
+    case "array":
+      base = z.array(z.string());
+      break;
     default:
       base = z.string();
   }

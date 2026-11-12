@@ -69,6 +69,11 @@ export async function fetchText(url: string): Promise<string> {
   })) as string;
 }
 
+/** Fetch a continuation page for a listing endpoint with the shared token. */
+export async function nextPage(endpoint: "browse" | "next" | "search", token: string, gl = "US"): Promise<any> {
+  return innertube(endpoint, { continuation: token }, gl);
+}
+
 /**
  * Extract `var ytInitialData = {...};` from a YouTube HTML page with a
  * balanced-brace scan (string- and escape-aware) and parse it.

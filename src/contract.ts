@@ -17,6 +17,7 @@ export interface ContractOp {
   parameters?: ContractParam[];
   mcp: { name: string; title: string; public: boolean };
   clients?: Record<string, unknown>;
+  note?: string;
 }
 
 export interface Contract {

@@ -1,5 +1,5 @@
 import { fetchInitialData, innertube } from "./yt.js";
-import { deepFind, deepFindAll, pickText } from "../util.js";
+import { deepFind, deepFindAll, lastContinuationToken, pickText } from "../util.js";
 
 const CHAN = /^UC[A-Za-z0-9_-]{22}$/;
 
@@ -70,7 +70,6 @@ export interface VideoListItem {
   published: string | null;
   views: string | null;
 }
-
 /** New "lockup" items (current channel grid & trending shells). */
 function parseLockup(vm: any): VideoListItem | null {
   let id: string | null = typeof vm?.contentId === "string" ? vm.contentId : null;
@@ -113,6 +112,25 @@ export function toVideoListItem(r: any): VideoListItem | null {
     : parseVideoRenderer(r);
 }
 
+export interface ListedPage<T> {
+  items: T[];
+  nextToken: string | null;
+}
+
+/** Generic pagination parse for lockup/video listings (tabs, playlists, related). */
+export function parseListedPage(data: any, max: number, keys = ["lockupViewModel", "videoRenderer"]): ListedPage<VideoListItem> {
+  const items: VideoListItem[] = [];
+  for (const key of keys) {
+    for (const r of deepFindAll(data, key)) {
+      const item = toVideoListItem(r);
+      if (item) items.push(item);
+      if (items.length >= max) break;
+    }
+    if (items.length >= max) break;
+  }
+  return { items, nextToken: lastContinuationToken(data) };
+}
+
 export async function listChannelVideos(channelIdOrHandle: string, max = 20) {
   const { browseId } = await resolveChannel(channelIdOrHandle);
   // "EgZ2aWRlb3M=" = videos tab (protobuf params for /videos)
@@ -123,6 +141,22 @@ export async function listChannelVideos(channelIdOrHandle: string, max = 20) {
     if (item) items.push(item);
     if (items.length >= max) break;
   }
-  const hasMore = !!deepFind(page, "continuationItemRenderer");
-  return { channelId: browseId, count: items.length, hasMore, videos: items };
+  return { channelId: browseId, count: items.length, nextToken: lastContinuationToken(page), videos: items };
+}
+
+export async function getChannelAbout(channelIdOrHandle: string) {
+  const { browseId, page } = await resolveChannel(channelIdOrHandle);
+  const links = deepFindAll(page, "channelExternalLinkViewModel").map((vm: any) => ({
+    title: typeof vm?.title?.content === "string" ? vm.title.content : null,
+    url: typeof vm?.link?.content === "string" ? vm.link.content : null,
+  }));
+  const about = deepFind(page, "aboutChannelViewModel") ?? null;
+  return {
+    channelId: browseId,
+    description: pickText(deepFind(page, "description")) ?? pickText(about?.description) ?? null,
+    links,
+    joinedDate: pickText(about?.joinedDateText) ?? null,
+    totalViews: pickText(about?.viewCountText) ?? null,
+    country: pickText(about?.country) ?? pickText(about?.countryText) ?? null,
+  };
 }
