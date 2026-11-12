@@ -118,6 +118,7 @@ export interface ListedPage<T> {
 }
 
 /** Generic pagination parse for lockup/video listings (tabs, playlists, related). */
+/** Generic pagination parse for lockup/video listings (tabs, playlists, related). */
 export function parseListedPage(data: any, max: number, keys = ["lockupViewModel", "videoRenderer"]): ListedPage<VideoListItem> {
   const items: VideoListItem[] = [];
   for (const key of keys) {

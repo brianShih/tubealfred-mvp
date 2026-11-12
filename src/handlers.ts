@@ -5,10 +5,10 @@ import { getVideoDetails, getVideoEnhanced } from "./data/video.js";
 import { fetchTranscript, fetchTranscriptAll } from "./data/transcript.js";
 import { resolveYouTubeUrl } from "./data/urlresolve.js";
 import { getChannelDetails, getChannelAbout, listChannelVideos, resolveChannel, parseListedPage } from "./data/channel.js";
-import { listChannelTab } from "./data/tabs.js";
-import { searchVideos, searchVideosPage, searchHashtag } from "./data/search.js";
+import { listChannelTab, listChannelTabPage } from "./data/tabs.js";
+import { searchVideos, searchVideosPage, searchHashtag, searchHashtagPage } from "./data/search.js";
 import { listComments, listCommentsPage, listReplies, listRepliesPage } from "./data/comments.js";
-import { listTrending } from "./data/trending.js";
+import { listTrending, listTrendingShorts } from "./data/trending.js";
 import { getPlaylistMetadata, getPlaylistVideos, getPlaylistVideosPage } from "./data/playlist.js";
 import { getRelatedVideos, getRelatedVideosPage } from "./data/related.js";
 import { getSearchSuggestions } from "./data/suggest.js";
@@ -76,6 +76,21 @@ export const HANDLERS: Record<string, Handler> = {
     getPlaylistVideos(String(a.playlist_id ?? "").trim(), clampInt(a.max_results, 1, 50, 50)),
   playlist_page: (a) =>
     getPlaylistVideosPage(String(a.continuation ?? ""), clampInt(a.max_results, 1, 50, 50)),
+  channel_shorts_page: async (a) => {
+    const parsed = await listChannelTabPage(String(a.continuation ?? ""), clampInt(a.max_results, 1, 50, 20));
+    return { count: parsed.items.length, nextToken: parsed.nextToken, shorts: parsed.items };
+  },
+  channel_streams_page: async (a) => {
+    const parsed = await listChannelTabPage(String(a.continuation ?? ""), clampInt(a.max_results, 1, 50, 20));
+    return { count: parsed.items.length, nextToken: parsed.nextToken, streams: parsed.items };
+  },
+  search_hashtag_page: (a) =>
+    searchHashtagPage(String(a.continuation ?? ""), clampInt(a.max_results, 1, 50, 10)),
+  trending_shorts: (a) =>
+    listTrendingShorts(
+      String(a.region ?? "US").trim().toUpperCase() || "US",
+      clampInt(a.max_results, 1, 50, 20)
+    ),
   search: (a) =>
     searchVideos(String(a.query ?? "").trim(), clampInt(a.max_results, 1, 50, 10)),
   search_page: (a) =>

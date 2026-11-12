@@ -54,3 +54,15 @@ export function lastContinuationToken(obj: unknown): string | null {
   }
   return null;
 }
+
+/** Token of the FIRST continuationItemRenderer — pure grids (channel tabs) put the grid continuation first and navigation chips after. */
+export function firstContinuationToken(obj: unknown): string | null {
+  const items = deepFindAll(obj, "continuationItemRenderer");
+  for (const cont of items) {
+    const s = JSON.stringify(cont);
+    if (s.includes("comment-replies-item-") || s.includes("buttonRenderer")) continue;
+    const token = deepFind(cont, "token");
+    if (typeof token === "string" && token.length > 20) return token;
+  }
+  return null;
+}

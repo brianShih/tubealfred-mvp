@@ -1,6 +1,7 @@
 import { fetchInitialData, innertube } from "./yt.js";
-import { deepFindAll, lastContinuationToken } from "../util.js";
+import { deepFindAll, firstContinuationToken, lastContinuationToken } from "../util.js";
 import { toVideoListItem, type VideoListItem, type ListedPage } from "./channel.js";
+import { hasOfficialKey, officialChannelPlaylists } from "./ytdata.js";
 
 /** The WEB "shorts" browse-tab proto (verified against production 2026-11-12). */
 export const SHORTS_TAB_PARAMS = "EgZzaG9ydHPyBgUKA5oBAA==";
@@ -44,17 +45,47 @@ export async function listChannelTab(
   tab: "shorts" | "streams" | "playlists" | "community",
   max: number
 ): Promise<ListedPage<VideoListItem>> {
+  if (tab === "playlists" && hasOfficialKey()) {
+    return (await officialChannelPlaylists(browseId, max)) as unknown as ListedPage<VideoListItem>;
+  }
+  if (tab === "community") {
+    throw new Error(
+      "channel community posts are walled: no accepted keyless tab proto, HTML route renders a shell, and the official YouTube Data API has no community endpoint (2026-11-12)"
+    );
+  }
   let data: any;
   if (tab === "shorts") {
     // HTML route (49 items verified); initialData is already parsed.
     data = await fetchInitialData(`https://www.youtube.com/channel/${browseId}/shorts`);
+  } else if (tab === "streams") {
+    data = await fetchInitialData(`https://www.youtube.com/channel/${browseId}/streams`);
   } else {
-    const slug = { streams: "streams", playlists: "playlists", community: "community" }[tab];
-    data = await fetchInitialData(`https://www.youtube.com/channel/${browseId}/${slug}`);
+    data = await fetchInitialData(`https://www.youtube.com/channel/${browseId}/playlists`);
   }
-  const items =
-    tab === "shorts" ? collectShorts(data) : collectVideoLike(data, ["lockupViewModel", "videoRenderer"]);
-  // Filter to items that belong to the requested tab when the shell leaked home content.
+  if (tab === "playlists") {
+    // Detected shell: the playlists HTML route hydrates server-side only for
+    // shorts/streams. Without an official key, surface the constraint.
+    const shellLeaked = deepFindAll(data, "gridPlaylistRenderer").length === 0;
+    if (shellLeaked || data == null) {
+      throw new Error(
+        "channel playlists are walled keyless: tab proto rejected and HTML route renders a shell (2026-11-12); set TUBEALFRED_MVP_YT_API_KEY for the official-API fallback"
+      );
+    }
+    const items = collectVideoLike(data, ["lockupViewModel"]).slice(0, max);
+    return { items, nextToken: firstContinuationToken(data) };
+  }
+  const items = tab === "shorts" ? collectShorts(data) : collectVideoLike(data, ["lockupViewModel", "videoRenderer"]);
   const trimmed = items.slice(0, max);
-  return { items: trimmed, nextToken: lastContinuationToken(data) };
+  return { items: trimmed, nextToken: firstContinuationToken(data) };
+}
+
+/** Continuation page for shorts/streams/community-style channel tabs. */
+export async function listChannelTabPage(continuation: string, max: number): Promise<ListedPage<VideoListItem>> {
+  const page = await innertube("browse", { continuation });
+  if (deepFindAll(page, "shortsLockupViewModel").length > 0) {
+    const items = collectShorts(page).slice(0, max);
+    return { items, nextToken: firstContinuationToken(page) };
+  }
+  const items = collectVideoLike(page, ["lockupViewModel", "videoRenderer"]).slice(0, max);
+  return { items, nextToken: firstContinuationToken(page) };
 }

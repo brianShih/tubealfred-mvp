@@ -2,8 +2,8 @@
   "contract_name": "tubealfred-mvp-youtube-operations",
   "schema_version": 1,
   "manifest_version": "0.2.0",
-  "api": { "title": "TubeAlfred MVP YouTube Tools", "version": "0.2.0", "base_path": "/v1", "note": "MCP tools call YouTube directly (keyless). REST/CLI are contract-driven from the same handlers." },
-  "operation_count": 29,
+  "api": { "title": "TubeAlfred MVP YouTube Tools", "version": "0.3.0", "base_path": "/v1", "note": "MCP tools call YouTube directly (keyless). REST/CLI are contract-driven from the same handlers. Walled listings fall back to the official API when TUBEALFRED_MVP_YT_API_KEY is set." },
+  "operation_count": 35,
   "operations": [
     {
       "id": "video_details",
@@ -228,6 +228,62 @@
       "clients": { "cli": "channel-streams" }
     },
     {
+      "id": "channel_shorts_page",
+      "method": "POST",
+      "path": "/v1/youtube/channel/{channel_id}/shorts/page",
+      "summary": "Next page of a channel's shorts.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
+        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+      ],
+      "mcp": { "name": "youtube_channel_shorts_page", "title": "List Channel Shorts Page", "public": true },
+      "clients": { "cli": "channel-shorts-page" }
+    },
+    {
+      "id": "channel_streams_page",
+      "method": "POST",
+      "path": "/v1/youtube/channel/{channel_id}/streams/page",
+      "summary": "Next page of a channel's streams.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
+        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+      ],
+      "mcp": { "name": "youtube_channel_streams_page", "title": "List Channel Streams Page", "public": true },
+      "clients": { "cli": "channel-streams-page" }
+    },
+    {
+      "id": "channel_playlists_page",
+      "method": "POST",
+      "path": "/v1/youtube/channel/{channel_id}/playlists/page",
+      "summary": "Next page of a channel's playlists.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } }
+      ],
+      "mcp": { "name": "youtube_channel_playlists_page", "title": "List Channel Playlists Page", "public": false },
+      "clients": { "cli": "channel-playlists-page" },
+      "note": "unbacked: keyless tab proto rejected and HTML route renders a shell (verified 2026-11-12); REST resolves 501"
+    },
+    {
+      "id": "channel_community_page",
+      "method": "POST",
+      "path": "/v1/youtube/channel/{channel_id}/community/page",
+      "summary": "Next page of a channel's community posts.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } }
+      ],
+      "mcp": { "name": "youtube_channel_community_page", "title": "List Channel Community Page", "public": false },
+      "clients": { "cli": "channel-community-page" },
+      "note": "unbacked: keyless tab proto rejected, HTML shell, and no official-API community endpoint (2026-11-12); REST resolves 501"
+    },
+    {
       "id": "channel_playlists",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/playlists",
@@ -344,6 +400,20 @@
       "clients": { "cli": "hashtag" }
     },
     {
+      "id": "search_hashtag_page",
+      "method": "POST",
+      "path": "/v1/youtube/search/hashtag/page",
+      "summary": "Next page of hashtag search results.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
+        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 10)" } }
+      ],
+      "mcp": { "name": "youtube_search_hashtag_page", "title": "Search Hashtag Page", "public": true },
+      "clients": { "cli": "hashtag-page" }
+    },
+    {
       "id": "trending",
       "method": "GET",
       "path": "/v1/youtube/trending",
@@ -353,7 +423,19 @@
       "parameters": [{ "name": "region", "in": "query", "required": false, "schema": { "type": "string", "description": "Two-letter region code, e.g. TW, US (default US)" } }],
       "mcp": { "name": "youtube_trending", "title": "List Trending", "public": true },
       "clients": { "cli": "trending" },
-      "note": "walled: FEtrending keyless 400 and /feed/trending shell (verified 2026-11-12); tool returns an explanatory error"
+      "note": "walled keyless (verified 2026-11-12); enable TUBEALFRED_MVP_YT_API_KEY for the official-API fallback"
+    },
+    {
+      "id": "trending_shorts",
+      "method": "GET",
+      "path": "/v1/youtube/trending/shorts",
+      "summary": "List the shorts version of the trending feed for a region.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [{ "name": "region", "in": "query", "required": false, "schema": { "type": "string", "description": "Two-letter region code, e.g. TW, US (default US)" } }],
+      "mcp": { "name": "youtube_trending_shorts", "title": "List Trending Shorts", "public": true },
+      "clients": { "cli": "trending-shorts" },
+      "note": "walled keyless and not available in the official API's trending charts (verified 2026-11-12); returns explanatory error"
     },
     {
       "id": "videos_batch",

@@ -24,6 +24,12 @@ export async function searchHashtag(tag: string, max = 10, gl = "US") {
   return { tag: clean, count: r.count, nextToken: r.nextToken, results: r.results };
 }
 
+export async function searchHashtagPage(continuation: string, max = 10, gl = "US") {
+  const page = await nextPage("search", continuation, gl);
+  const items = collect(page, max);
+  return { count: items.length, nextToken: lastContinuationToken(page), results: items };
+}
+
 export async function searchVideosPage(continuation: string, max = 10, gl = "US") {
   const page = await nextPage("search", continuation, gl);
   const items = collect(page, max);
