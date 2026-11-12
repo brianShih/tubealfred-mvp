@@ -11,6 +11,15 @@ const CHAN = /^UC[A-Za-z0-9_-]{22}$/;
 
 export function resolveYouTubeUrl(input: string): ResolvedUrl {
   const raw = String(input ?? "").trim();
+  const result = (kind: ResolvedUrl["kind"], id: string | null): ResolvedUrl => ({
+    kind,
+    id,
+    raw,
+  });
+  // Bare IDs first — the https:// fallback below would otherwise wrap them
+  // into a fake host URL and lose this branch (found in audit 2026-11-12).
+  if (VID.test(raw)) return result("video", raw);
+  if (CHAN.test(raw)) return result("channel", raw);
   let u: URL | null = null;
   try {
     u = new URL(raw);
@@ -21,18 +30,8 @@ export function resolveYouTubeUrl(input: string): ResolvedUrl {
       /* fallthrough */
     }
   }
-  const result = (kind: ResolvedUrl["kind"], id: string | null): ResolvedUrl => ({
-    kind,
-    id,
-    raw,
-  });
 
-  if (!u) {
-    // Bare IDs are accepted as a convenience.
-    if (VID.test(raw)) return result("video", raw);
-    if (CHAN.test(raw)) return result("channel", raw);
-    return result("unknown", null);
-  }
+  if (!u) return result("unknown", null);
   const host = u.hostname.replace(/^www\.|^m\./, "");
   const path = u.pathname;
 

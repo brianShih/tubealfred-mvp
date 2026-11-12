@@ -59,6 +59,41 @@ test("url resolve works offline against the server", async () => {
   }
 }, { timeout: 30_000 });
 
+test("url resolve accepts bare video and channel IDs (audit regression 2026-11-12)", async () => {
+  const client = await connect();
+  try {
+    for (const [url, kind, id] of [
+      ["dQw4w9WgXcQ", "video", "dQw4w9WgXcQ"],
+      ["UCX6OQ3DkcsbYNE6H8uQQuVA", "channel", "UCX6OQ3DkcsbYNE6H8uQQuVA"],
+    ]) {
+      const r = payload(
+        await client.callTool({ name: "youtube_url_resolve", arguments: { url } })
+      );
+      assert.equal(r.ok, true);
+      assert.equal(r.data.kind, kind, url);
+      assert.equal(r.data.id, id, url);
+    }
+  } finally {
+    await client.close();
+  }
+}, { timeout: 30_000 });
+
+test("unavailable video returns a clean error (audit regression 2026-11-12)", async () => {
+  const client = await connect();
+  try {
+    const result = await client.callTool({
+      name: "youtube_video_get",
+      arguments: { video_id: "short" },
+    });
+    const r = JSON.parse(result.content[0].text);
+    assert.equal(result.isError, true, "isError set");
+    assert.equal(r.ok, false, "payload ok=false");
+    assert.match(r.error, /unavailable|playability/i, "error explains unavailability");
+  } finally {
+    await client.close();
+  }
+}, { timeout: 60_000, skip: process.env.SKIP_NET_TESTS === "1" });
+
 test("transcript tool returns timestamped segments over the MCP wire", async () => {
   const client = await connect();
   try {

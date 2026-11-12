@@ -1,0 +1,50 @@
+# AUDIT — tubealfred-mvp 0.1.0
+
+審核日期：2026-11-12（開發後首次獨立複核）
+方法：規模盤點、源碼走讀、安全掃描（`console.log|eval|exec|spawn|secret|apikey…`）、
+沿 MCP 線路的 12 案邊界探測（`scripts/edge-probe.mjs`）、煙霧測試（`tests/smoke.test.mjs`）。
+
+## 規模
+
+| 部分 | 行數 |
+| --- | --- |
+| `src/` TypeScript（契約載入、資料層 7 模組、工具註冊、伺服器） | 647 |
+| `contracts/` 操作契約 | 117（8 操作） |
+| `scripts/`（契約閘門、dev-check、edge-probe） | 150 |
+| `tests/` 煙霧測試（6 案例，走真 stdio） | 130 |
+
+## 發現並已修復（本次審核）
+
+1. **[bug] 裸 ID 解析失敗（urlresolve.ts）**：`new URL("dQw4w9WgXcQ")` 拋錯後，
+   `https://` 補前綴重試把裸 ID 包成偽主機 URL，永遠走不到裸 ID 分支。
+   修法：裸 ID 檢查移到 URL 解析**之前**。邊界探測原 10/12 → 修後 12/12。
+2. **[改善] 不可用影片回傳 ok:true＋全 null（video.ts）**：壞 ID 時 `playability:"ERROR"`
+   卻包成成功回應，容易誤導代理。修法：無 `videoDetails` 且 playability ≠ OK 時拋出
+   `video unavailable … (playability: ERROR)`，MCP 回 `ok:false`＋`isError`。
+3. 兩項都加了回歸測試（smoke.test.mjs 現 6 案例）。
+
+## 驗證矩陣
+
+| 檢查 | 結果 |
+| --- | --- |
+| 契約閘門（形制、唯一名、handler 覆蓋） | ✅ 8/8 |
+| 煙霧測試（stdio 端到端） | ✅ 6/6 |
+| 邊界探測（URL 7 案、錯誤處理 2 案、語系回退、上限、emoji） | ✅ 12/12 |
+| 真實資料抽檢（前輪 dev-check：影片/頻道/頻道片/留言/搜尋/字幕） | ✅ 7 項 |
+| 安全掃描 | ✅ 無 stdout 輸出、無 eval/exec/spawn、無金鑰留存 |
+| git | ✅ 工作樹乾淨，單一提交 95ed665 |
+
+## 已知限制與風險（未修，屬設計範圍）
+
+- **無分頁**：`*_page`、續頁僅 `hasMore` 旗標；留言只取第一頁。
+- **trending 被牆**：`FEtrending` 免金鑰 400（含完整瀏覽器標頭/visitorData/Cookie 均試過）、
+  `/feed/trending` 空殼（2026-11-12 實證）；工具誠實回錯誤，修法列 Roadmap。
+- **快取**：TTL 90s，無強制失效與限流；高頻代理可能觸發上游 429（未實測閾值）。
+- **字幕單軌**：只取最吻合語言的第一軌；無多軌對照、無翻譯軌。
+- **上游脆弱性**：InnerTube 未標定契約，YouTube 改版可能無預警失效（本輪已見 lockupViewModel 取代 videoRenderer）。
+- **測試覆蓋偏窄**：channel/comments 網路路徑在 dev-check（人跑）不在 CI 測試；契約擴充時建議補。
+
+## 判定
+
+MVP 達到「契約驅動、免金鑰、可實測」的目標，7/8 工具回真實資料，1 項誠實不可用。
+審核發現的 2 個問題已修復並有回歸保護。可進入階段二（分頁/批次/擴充/REST）。
