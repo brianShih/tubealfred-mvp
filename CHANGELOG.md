@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 — 2026-11-12
+
+- Public MCP surface is 34 tools, matching hosted TubeAlfred names and required inputs
+  (`continuation_token`, `language`/`kind`, `q`/`prev`, `hashtag`, `count`/`sort`, `fields`,
+  search filters). Older names stay as aliases.
+- Channel playlists and community posts are backed keylessly (Playlists tab and Posts tab).
+  Playlists fall back to the official API when `TUBEALFRED_MVP_YT_API_KEY` is set and the tab is absent.
+- Pagination uses the continuation that sits with the items (`continuationItemViewModel` included).
+  Playlist pages advance past the first 100. Channel videos use the current videos-tab params.
+- Video upload/publish date, category, and family-safe flags come from the WEB player microformat.
+  When the player is bot-walled, title, views, date, and channel come from watch-next.
+- Channel about reads the About page. Handles are decoded, including Unicode. Full YouTube URLs
+  are accepted as video, channel, and playlist ids.
+- GET 429/5xx retries honor `Retry-After` (capped at 10s) and captions try an alternate timedtext URL.
+- `SKIP_NET_TESTS=1` is honored (`test(name, options, fn)`).
+
 ## 0.4.0 — 2026-11-12
 
 - Phase 6 hosting layer: multi-tenant credit wallet (`src/wallet.ts`, JSON ledger,

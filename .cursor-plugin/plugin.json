@@ -1,7 +1,7 @@
 {
   "name": "tubealfred-mvp",
   "displayName": "TubeAlfred MVP (self-hosted)",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Keyless self-hosted YouTube research tools for Cursor and other agent clients: transcripts, video, channel, search, comments, playlists, related, batches.",
   "author": "tubealfred-mvp contributors",
   "license": "MIT",

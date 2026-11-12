@@ -42,9 +42,9 @@ const all = [
     (r) => r.isError === true || (r.out && (r.out.ok === false || r.out.data.playability === "ERROR")), "bad video ID → clean"),
   await expect("youtube_channel_get", { channel_id: "@no-such-handle-zz999" },
     (r) => r.isError === true, "bad handle → clean error"),
-  // transcript lang fallback
+  // requesting a language the video does not have is an error, not a silent English fallback
   await expect("youtube_video_transcript", { video_id: "dQw4w9WgXcQ", lang: "zh-TW" },
-    (r) => r.out.ok && r.out.data.lang === "en", "lang fallback zh-TW → en (first track)"),
+    (r) => r.out.ok === false && /no captions available for language zh-TW/i.test(r.out.error ?? ""), "missing zh-TW captions stay honest"),
   // max_results cap honours client
   await expect("youtube_comments_list", { video_id: "dQw4w9WgXcQ", max_results: 2 },
     (r) => r.out.ok && r.out.data.comments.length <= 2, "comments cap 2"),

@@ -4,7 +4,17 @@ export interface ContractParam {
   name: string;
   in: string;
   required: boolean;
-  schema: { type: string; description?: string };
+  /** When set, this parameter is an accepted alias of another parameter. */
+  aliasOf?: string;
+  schema: {
+    type: string;
+    description?: string;
+    enum?: string[];
+    nullable?: boolean;
+    items?: string;
+    minItems?: number;
+    maxItems?: number;
+  };
 }
 
 export interface ContractOp {

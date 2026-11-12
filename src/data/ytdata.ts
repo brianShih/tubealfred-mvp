@@ -58,8 +58,14 @@ export async function officialTrending(region: string, max: number): Promise<Lis
 }
 
 /** Channel playlists via the official playlists.list (the wall-free path). */
-export async function officialChannelPlaylists(channelId: string, max: number): Promise<ListedPage<unknown>> {
-  const j = await official("/playlists", new URLSearchParams({ part: "snippet,contentDetails", channelId, maxResults: String(Math.min(max, 50)) }));
+export async function officialChannelPlaylists(channelId: string, max: number, pageToken?: string): Promise<ListedPage<unknown>> {
+  const params = new URLSearchParams({
+    part: "snippet,contentDetails",
+    channelId,
+    maxResults: String(Math.min(max, 50)),
+  });
+  if (pageToken) params.set("pageToken", pageToken);
+  const j = await official("/playlists", params);
   const items = (j.items ?? []).map((p: any) => ({
     playlistId: p.id,
     title: p.snippet?.title ?? null,

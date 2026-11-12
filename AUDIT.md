@@ -79,3 +79,22 @@ MVP 達到「契約驅動、免金鑰、可實測」的目標，7/8 工具回真
 - 未實測：docker build（無保證本機有 docker daemon）、真 Google OAuth（需憑證）、npm 發布、
   .mcpb 在 Claude Desktop 的正式安裝、Cursor 插件 schema 驗證。
 
+## v0.5.0 複核（2026-11-12）
+
+對照 hosted TubeAlfred 的 34 個工具輸入 schema，並用真實 YouTube 回應修 parser。
+
+- 公開 MCP 工具 30 → **34**。`youtube_channel_playlists(_page)` 走 Playlists tab
+  （`EglwbGF5bGlzdHPyBgoKCEIGCgIQaCIA`）；沒有該分頁的頻道（@MrBeast）誠實報錯，
+  有 `TUBEALFRED_MVP_YT_API_KEY` 才改官方 `playlists.list`。
+  `youtube_channel_community(_page)` 走 Posts tab 的 `backstagePostRenderer`。
+- 分頁 token 改選「與項目同一陣列」的 continuation，並略過約 136 字元的 header chip。
+  相關片、頻道影片、100+ 播放清單都可以翻頁。頻道影片改用 `EgZ2aWRlb3PyBgQKAjoA`，
+  `@眾樂樂539` 不再是空的。
+- 影片日期／分類來自 WEB player microformat。player 被
+  `LOGIN_REQUIRED: Sign in to confirm you’re not a bot` 擋住時（此環境的 `5ZQUuER667w`），
+  標題、觀看數、日期、頻道改讀 watch-next；字幕維持不可用，不偽造。
+- About 改讀 `/about` 的 `aboutChannelViewModel`。handle `decodeURIComponent`。
+  搜尋篩選的 protobuf 與 YouTube 篩選芯片的 `sp` 一致（含 Shorts = type 9、Under 3 minutes = duration 4）。
+- `npm test` 19/19（含網路）。`SKIP_NET_TESTS=1` 跳過 5 個網路案例、其餘通過。
+  `scripts/dev-check.mjs` 48/48。細節見 `docs/compare-v0.5.md`。
+

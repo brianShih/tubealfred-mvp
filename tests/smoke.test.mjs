@@ -20,7 +20,7 @@ function payload(result) {
   return JSON.parse(result.content[0].text);
 }
 
-test("server exposes exactly the public tools from the contract", async () => {
+test("server exposes exactly the public tools from the contract", { timeout: 30_000 }, async () => {
   const client = await connect();
   try {
     const tools = await client.listTools();
@@ -34,15 +34,31 @@ test("server exposes exactly the public tools from the contract", async () => {
       "youtube_search_query",
       "youtube_comments_list",
       "youtube_trending",
+      "youtube_channel_playlists",
+      "youtube_channel_playlists_page",
+      "youtube_channel_community",
+      "youtube_channel_community_page",
     ]) {
       assert.ok(names.has(expected), `missing tool ${expected}`);
     }
+    assert.equal(tools.tools.length, 34, "hosted-sized public tool list");
+    const byName = Object.fromEntries(tools.tools.map((t) => [t.name, t]));
+    assert.deepEqual(byName.youtube_search_suggest.inputSchema.required, ["q"]);
+    assert.ok(byName.youtube_search_suggest.inputSchema.properties.q);
+    assert.ok(byName.youtube_video_transcript.inputSchema.properties.language);
+    assert.ok(byName.youtube_video_transcript.inputSchema.properties.kind);
+    assert.ok(byName.youtube_comments_list.inputSchema.properties.count);
+    assert.ok(byName.youtube_comments_list.inputSchema.properties.sort);
+    assert.deepEqual(byName.youtube_comments_page.inputSchema.required.sort(), ["continuation_token", "video_id"].sort());
+    assert.ok(byName.youtube_search_query.inputSchema.properties.upload_date);
+    assert.ok(byName.youtube_search_hashtag.inputSchema.properties.hashtag);
+    assert.equal(byName.youtube_video_transcript_full, undefined);
   } finally {
     await client.close();
   }
-}, { timeout: 30_000 });
+});
 
-test("url resolve works offline against the server", async () => {
+test("url resolve works offline against the server", { timeout: 30_000 }, async () => {
   const client = await connect();
   try {
     const r = payload(
@@ -57,9 +73,9 @@ test("url resolve works offline against the server", async () => {
   } finally {
     await client.close();
   }
-}, { timeout: 30_000 });
+});
 
-test("url resolve accepts bare video and channel IDs (audit regression 2026-11-12)", async () => {
+test("url resolve accepts bare video and channel IDs (audit regression 2026-11-12)", { timeout: 30_000 }, async () => {
   const client = await connect();
   try {
     for (const [url, kind, id] of [
@@ -76,9 +92,9 @@ test("url resolve accepts bare video and channel IDs (audit regression 2026-11-1
   } finally {
     await client.close();
   }
-}, { timeout: 30_000 });
+});
 
-test("unavailable video returns a clean error (audit regression 2026-11-12)", async () => {
+test("unavailable video returns a clean error (audit regression 2026-11-12)", { timeout: 60_000, skip: process.env.SKIP_NET_TESTS === "1" }, async () => {
   const client = await connect();
   try {
     const result = await client.callTool({
@@ -92,9 +108,9 @@ test("unavailable video returns a clean error (audit regression 2026-11-12)", as
   } finally {
     await client.close();
   }
-}, { timeout: 60_000, skip: process.env.SKIP_NET_TESTS === "1" });
+});
 
-test("transcript tool returns timestamped segments over the MCP wire", async () => {
+test("transcript tool returns timestamped segments over the MCP wire", { timeout: 90_000, skip: process.env.SKIP_NET_TESTS === "1" }, async () => {
   const client = await connect();
   try {
     const r = payload(
@@ -109,9 +125,9 @@ test("transcript tool returns timestamped segments over the MCP wire", async () 
   } finally {
     await client.close();
   }
-}, { timeout: 90_000, skip: process.env.SKIP_NET_TESTS === "1" });
+});
 
-test("search tool returns results over the MCP wire", async () => {
+test("search tool returns results over the MCP wire", { timeout: 90_000, skip: process.env.SKIP_NET_TESTS === "1" }, async () => {
   const client = await connect();
   try {
     const r = payload(
@@ -126,4 +142,4 @@ test("search tool returns results over the MCP wire", async () => {
   } finally {
     await client.close();
   }
-}, { timeout: 90_000, skip: process.env.SKIP_NET_TESTS === "1" });
+});

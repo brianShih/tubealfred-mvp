@@ -87,7 +87,7 @@ function buildArgs(op: ContractOp, pathParams: Record<string, string>, query: UR
 }
 
 function routeMatcher(pattern: string): RegExp {
-  const regex = pattern.replace(/\{(\w+)\}/g, (_m, name) => `(?<${name}>[A-Za-z0-9._~:@,+%-]+)`);
+  const regex = pattern.replace(/\{(\w+)\}/g, (_m, name) => `(?<${name}>[^/]+)`);
   return new RegExp(`^${regex}\\/?$`);
 }
 
@@ -297,7 +297,7 @@ export function startRestServer(
       const message = err instanceof Error ? err.message : String(err);
       const bodyOut = JSON.stringify({ ok: false, error: message });
       if (typeof idemHeader === "string") idempotent.set(idemHeader, { expires: Date.now() + 86_400_000, status: 500, body: bodyOut });
-      const status = /unavailable|no captions|no replies|cannot resolve|not found|walled|unreachable/i.test(message) ? 404 : 500;
+      const status = /unavailable|no captions|no replies|cannot resolve|not found|walled|unreachable|tab not found/i.test(message) ? 404 : 500;
       send(res, status, { ok: false, error: message });
     }
   });

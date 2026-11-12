@@ -26,16 +26,18 @@ test("CLI offline resolve by alias", () => {
   assert.equal(out.data.id, "dQw4w9WgXcQ");
 });
 
-test("CLI unbacked command reports constraint", () => {
-  const r = cli(["channel-playlists", "--channel_id", "UCX6OQ3DkcsbYNE6H8uQQuVA"]);
-  assert.equal(r.status, 1);
-  assert.match(r.stdout, /not backed/);
+test("CLI help lists the formerly unbacked channel tools", () => {
+  const r = cli(["help"]);
+  assert.equal(r.status, 0);
+  assert.match(r.stderr, /channel-playlists/);
+  assert.match(r.stderr, /channel-community/);
+  assert.match(r.stderr, /channel_playlists_page/);
 });
 
-test("CLI network transcript by op id", () => {
+test("CLI network transcript by op id", { timeout: 90_000, skip: process.env.SKIP_NET_TESTS === "1" }, () => {
   const r = cli(["video_transcript_fast", "--video_id", "dQw4w9WgXcQ"]);
   assert.equal(r.status, 0);
   const out = JSON.parse(r.stdout);
   assert.equal(out.ok, true);
   assert.ok(out.data.segmentCount > 20);
-}, { timeout: 90_000, skip: process.env.SKIP_NET_TESTS === "1" });
+});

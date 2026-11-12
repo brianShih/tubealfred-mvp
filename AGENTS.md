@@ -9,7 +9,8 @@ Rules for coding agents touching this repository.
 - To add/change an operation: edit the contract, then add the matching key in
   `src/handlers.ts`, then build. `scripts/sync-contract.mjs` fails the build when they drift.
 - Ops with `"note": "unbacked…"` are documented parity gaps; they get no handler and
-  REST returns 501. Do not fake data for them.
+  REST returns 501. Do not fake data for them. As of 0.5.0, channel playlists and
+  community posts are backed (they are not unbacked).
 
 ## Data-layer honesty
 

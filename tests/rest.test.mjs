@@ -30,14 +30,19 @@ const getJson = async (path, headers = {}) => {
   return { status: res.status, headers: res.headers, body: text.startsWith("{") ? JSON.parse(text) : text };
 };
 
-test("REST server: auth, contract routes, idempotency, unbacked 501", async () => {
+test("REST server: auth, contract routes, idempotency, playlists route", { timeout: 120_000 }, async () => {
   const child = await startServer();
+  const skipNet = process.env.SKIP_NET_TESTS === "1";
   try {
     // service info (no key needed)
     const root = await getJson("/");
     assert.equal(root.status, 200, "service info before auth");
-    assert.ok(root.body.supported.length >= 20, "supported routes listed");
-    assert.ok(Array.isArray(root.body.walled) && root.body.walled.length >= 1, "walled routes listed");
+    assert.ok(root.body.supported.length >= 30, "supported routes listed");
+    assert.ok(Array.isArray(root.body.walled), "walled routes listed");
+    assert.ok(
+      root.body.supported.some((line) => line.includes("/channel/{channel_id}/playlists")),
+      "playlists route is supported",
+    );
 
     // 401 without key
     const unauth = await getJson("/v1/youtube/utility/resolve?url=dQw4w9WgXcQ");
@@ -49,37 +54,36 @@ test("REST server: auth, contract routes, idempotency, unbacked 501", async () =
     assert.equal(okRoute.body.data.kind, "video");
     assert.equal(okRoute.body.data.id, "dQw4w9WgXcQ");
 
-    // path param route (network op)
-    const video = await getJson("/v1/youtube/video/dQw4w9WgXcQ", { "x-api-key": KEY });
-    assert.equal(video.status, 200);
-    assert.equal(video.body.data.id, "dQw4w9WgXcQ");
+    // unicode handle in the path is routable (may 404 if the channel cannot be resolved offline-of-network)
+    if (!skipNet) {
+      const video = await getJson("/v1/youtube/video/dQw4w9WgXcQ", { "x-api-key": KEY });
+      assert.equal(video.status, 200);
+      assert.equal(video.body.data.id, "dQw4w9WgXcQ");
+      assert.ok(video.body.data.uploadDate, "upload date from web microformat");
 
-    // unbacked op → 501 with explanation
-    const unbacked = await getJson(`/v1/youtube/channel/UCX6OQ3DkcsbYNE6H8uQQuVA/playlists`, { "x-api-key": KEY });
-    assert.equal(unbacked.status, 501);
-    assert.match(unbacked.body.error, /not implemented/);
+      const playlists = await getJson("/v1/youtube/channel/UCMUnInmOkrWN4gof9KlhNmQ/playlists", { "x-api-key": KEY });
+      assert.equal(playlists.status, 200, playlists.body?.error);
+      assert.ok(playlists.body.data.count > 0, "laogao playlists");
 
-    // idempotent POST replays without re-execution
-    const idem = { "x-api-key": KEY, "content-type": "application/json", "idempotency-key": "audit-idem-1" };
-    const b1 = await fetch(`${BASE}/v1/youtube/videos:batch`, {
-      method: "POST",
-      headers: idem,
-      body: JSON.stringify({ ids: ["dQw4w9WgXcQ"] }),
-    });
-    const j1 = await b1.json();
-    assert.equal(j1.data.resolved, 1);
-    const b2 = await fetch(`${BASE}/v1/youtube/videos:batch`, {
-      method: "POST",
-      headers: idem,
-      body: JSON.stringify({ ids: ["dQw4w9WgXcQ"] }),
-    });
-    const j2 = await b2.json();
-    assert.equal(b2.headers.get("idempotency-replayed"), "true", "replayed");
+      const idem = { "x-api-key": KEY, "content-type": "application/json", "idempotency-key": "audit-idem-1" };
+      const b1 = await fetch(`${BASE}/v1/youtube/videos:batch`, {
+        method: "POST",
+        headers: idem,
+        body: JSON.stringify({ ids: ["https://youtu.be/dQw4w9WgXcQ"] }),
+      });
+      const j1 = await b1.json();
+      assert.equal(j1.data.resolved, 1);
+      const b2 = await fetch(`${BASE}/v1/youtube/videos:batch`, {
+        method: "POST",
+        headers: idem,
+        body: JSON.stringify({ ids: ["https://youtu.be/dQw4w9WgXcQ"] }),
+      });
+      assert.equal(b2.headers.get("idempotency-replayed"), "true", "replayed");
+    }
 
-    // 404 unknown route
     const missing = await getJson("/v1/youtube/nope", { "x-api-key": KEY });
     assert.equal(missing.status, 404);
   } finally {
     child.kill();
   }
-}, { timeout: 120_000 });
+});

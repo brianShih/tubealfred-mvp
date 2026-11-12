@@ -4,9 +4,10 @@ TubeAlfred 式的自架（keyless）YouTube 整合——MCP 伺服器 + REST API
 讓任何 MCP 客戶端（Claude Desktop、Cursor、Claude Code…）使用 YouTube 公開資料：
 字幕稿、影片、頻道、搜尋、留言、回覆、播放清單、相關片、批次……**不需要 YouTube API key，也沒有積分系統。**
 
-`contracts/tubealfred-mvp-youtube-operations.v1.json` 是唯一事實源（v0.2.0：29 操作 / 26 公開 MCP 工具）：
-MCP 工具、REST 路徑、CLI 名稱、參數驗證全由契約生成，build 前由 `scripts/sync-contract.mjs` 檢查
-（沿用 tubealfred/youtube-mcp 的契約檢查模式）。審核記錄見 `AUDIT.md`。
+`contracts/tubealfred-mvp-youtube-operations.v1.json` 是唯一事實源（v0.5.0：35 操作 / 34 公開 MCP 工具，與 hosted TubeAlfred 同名）：
+MCP 工具、REST 路徑、CLI 名稱、參數驗證全由契約生成，build 前由 `scripts/sync-contract.mjs` 檢查。
+輸入參數採 hosted 名稱（`continuation_token`、`language`、`q`、`hashtag`、`count`、`sort`、`fields`、搜尋篩選）。
+舊名 `continuation`、`lang`、`query`（建議詞）、`tag`、`max_results` 仍當別名接受。審核記錄見 `AUDIT.md`。
 
 ## Install & run
 
@@ -59,27 +60,30 @@ docker compose up -d --build
 - `Dockerfile`：node:22-alpine，僅 production 依賴＋dist；健康即可用度由 compose restart 政策照看。
 - OAuth：填 `TUBEALFRED_MVP_GOOGLE_*` 三個變數後 `/v1/auth/google/start` 開始登入、callback 自動發發行金鑰。
 
-## Tools（26 公開 MCP 工具 + 3 REST/CLI only）
+## Tools（34 公開 MCP 工具 + 1 REST/CLI only）
 
-工具命名與 REST/CLI 映射沿原版：`youtube_*`、`/v1/youtube/…`、`clients.cli`。
-完整清單 `help`：影片（get/enhanced/transcript）、相關片+分頁、留言+分頁、回覆+分頁、
-搜尋+分頁+建議詞+Hashtag、頻道（get/about/videos+page/shorts/streams）、
-播放清單（metadata/內容+分頁）、批次（videos/channels ≤50）、URL 解析。
+工具命名與 REST/CLI 映射沿 hosted TubeAlfred：`youtube_*`、`/v1/youtube/…`、`clients.cli`。
+`help` 列出全部。影片 id、頻道、播放清單都接受完整 YouTube URL。`fields` 只投影回應的頂層欄位。
 
 ## 已知限制
 
-- **trending**：YouTube 對免金鑰封鎖 `FEtrending`（HTTP 400，含 TV client 也試過）、HTML 空殼
-  （2026-11-12 實證）→ 工具誠實回錯誤；解法需 cookie-session 或官方 API。
-- **channel_playlists / channel_community**：免金鑰 tab 參數被上游拒絕、HTML 是殼
-  → 契約標記 `unbacked`，REST 501，MCP 不公開。
-- 留言 `_page` 與回覆只涵蓋第一頁續頁鏈；回覆限「出現在第一頁的留言」。
-- 快取 90s；無官方 API 配額管理（資料層自建）。
+- **trending / trending shorts**：免金鑰 `FEtrending` 仍是 HTTP 400、`/feed/trending` 是空殼
+  （2026-11-12）。`youtube_trending` 在設定 `TUBEALFRED_MVP_YT_API_KEY` 時走官方 chart；
+  shorts 榜官方 API 也沒有，工具維持誠實錯誤。`region` 是本機擴充（hosted 不帶參數，預設 US）。
+- **部分影片的 player 被 bot wall**：例如 `5ZQUuER667w` 在此環境回
+  `LOGIN_REQUIRED: Sign in to confirm you’re not a bot`，簽名字幕軌拿不到。
+  標題、觀看數、日期、頻道改由 watch-next 補上；沒有 microformat 的 category 就維持 null。
+- **沒有 Playlists 分頁的頻道**（例如 @MrBeast，只有 Shows）回 `playlists tab not found`。
+  有該分頁的頻道（@laogao、NASA）走免金鑰 browse。設了 `TUBEALFRED_MVP_YT_API_KEY` 才改走官方 `playlists.list`。
+- **播放清單描述**：目前的 `pageHeaderViewModel` 常常只有「…more」而沒有內文（New Uploads 即是），`description` 為 null，不填假文案。
+- **回覆排序**：`sort` 會收下；留言串若沒有獨立 sort token，回預設順序並在 `sortNote` 說明。
+- 回覆仍限「出現在留言第一頁的那則」。快取 90 秒。GET（含字幕）對 429/5xx 會依 `Retry-After` 重試。
 
 ## 架構
 
 ```mermaid
 flowchart LR
-    C[MCP 客戶端] -->|stdio| S["dist/index.js<br/>契約註冊 26 工具"]
+    C[MCP 客戶端] -->|stdio| S["dist/index.js<br/>契約註冊 34 工具"]
     R[REST 客戶端] -->|HTTP + x-api-key| V["rest.ts<br/>路由/限流/冪等"]
     L[終端] -->|CLI| X["index.ts dispatch<br/>契約查表 handlers"]
     S --> HD[handlers.ts]

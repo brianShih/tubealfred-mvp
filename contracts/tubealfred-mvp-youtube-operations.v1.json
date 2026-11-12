@@ -1,34 +1,114 @@
 {
   "contract_name": "tubealfred-mvp-youtube-operations",
   "schema_version": 1,
-  "manifest_version": "0.2.0",
-  "api": { "title": "TubeAlfred MVP YouTube Tools", "version": "0.3.0", "base_path": "/v1", "note": "MCP tools call YouTube directly (keyless). REST/CLI are contract-driven from the same handlers. Walled listings fall back to the official API when TUBEALFRED_MVP_YT_API_KEY is set." },
+  "manifest_version": "0.5.0",
+  "api": {
+    "title": "TubeAlfred MVP YouTube Tools",
+    "version": "0.5.0",
+    "base_path": "/v1",
+    "note": "MCP input names match the hosted TubeAlfred connector. Older mvp names (continuation, lang, query on suggest, tag, max_results) are accepted aliases. Walled listings fall back to the official API when TUBEALFRED_MVP_YT_API_KEY is set."
+  },
   "operation_count": 35,
   "operations": [
     {
       "id": "video_details",
       "method": "GET",
       "path": "/v1/youtube/video/{video_id}",
-      "summary": "Get public video details (title, channel, views, length).",
+      "summary": "Get public video details (title, channel, views, length, upload date, category).",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } }],
-      "mcp": { "name": "youtube_video_get", "title": "Get Video", "public": true },
-      "clients": { "cli": "video" }
+      "parameters": [
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated response fields to include.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_video_get",
+        "title": "Get Video",
+        "public": true
+      },
+      "clients": {
+        "cli": "video"
+      }
     },
     {
       "id": "video_transcript_fast",
       "method": "GET",
       "path": "/v1/youtube/video/{video_id}/transcript/fast",
-      "summary": "Fetch the available transcript (caption track) of a video with timestamps.",
+      "summary": "Fetch one caption track with timestamps. language and kind select the track; lang is an alias of language.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } },
-        { "name": "lang", "in": "query", "required": false, "schema": { "type": "string", "description": "Preferred caption language code, e.g. en, zh-Hant-TW" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "language",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Omit this unless an exact caption language is required. Use a language code such as en, es, or en-US.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "kind",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Omit this unless an exact manual or auto caption track is required.",
+            "enum": [
+              "manual",
+              "auto",
+              "any"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "lang",
+          "in": "query",
+          "required": false,
+          "aliasOf": "language",
+          "schema": {
+            "type": "string",
+            "description": "Alias of language.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_video_transcript", "title": "Get Video Transcript", "public": true },
-      "clients": { "cli": "transcript" }
+      "mcp": {
+        "name": "youtube_video_transcript",
+        "title": "Get Video Transcript",
+        "public": true
+      },
+      "clients": {
+        "cli": "transcript"
+      }
     },
     {
       "id": "video_transcript_full",
@@ -37,20 +117,62 @@
       "summary": "Fetch all available caption tracks of a video with timestamps.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } }],
-      "mcp": { "name": "youtube_video_transcript_full", "title": "Get Full Transcript", "public": false },
-      "clients": { "cli": "transcript-full" }
+      "parameters": [
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_video_transcript_full",
+        "title": "Get Full Transcript",
+        "public": false
+      },
+      "clients": {
+        "cli": "transcript-full"
+      }
     },
     {
       "id": "video_enhanced",
       "method": "GET",
       "path": "/v1/youtube/video/{video_id}/enhanced",
-      "summary": "Extended video details: metadata, caption tracks, thumbnails and microformat.",
+      "summary": "Extended video details: metadata, caption tracks, thumbnails, upload/publish dates, category, and microformat.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } }],
-      "mcp": { "name": "youtube_video_enhanced", "title": "Get Video Enhanced", "public": true },
-      "clients": { "cli": "video-enhanced" }
+      "parameters": [
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated response fields to include.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_video_enhanced",
+        "title": "Get Video Enhanced",
+        "public": true
+      },
+      "clients": {
+        "cli": "video-enhanced"
+      }
     },
     {
       "id": "video_related",
@@ -60,11 +182,55 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_related_videos", "title": "List Related Videos", "public": true },
-      "clients": { "cli": "related" }
+      "mcp": {
+        "name": "youtube_related_videos",
+        "title": "List Related Videos",
+        "public": true
+      },
+      "clients": {
+        "cli": "related"
+      }
     },
     {
       "id": "video_related_page",
@@ -74,25 +240,116 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_related_videos_page", "title": "List Related Videos Page", "public": true },
-      "clients": { "cli": "related-page" }
+      "mcp": {
+        "name": "youtube_related_videos_page",
+        "title": "List Related Videos Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "related-page"
+      }
     },
     {
       "id": "video_comments",
       "method": "GET",
       "path": "/v1/youtube/video/{video_id}/comments",
-      "summary": "List top comments of a video (first page of the comment section).",
+      "summary": "List comments on a video. sort is top (default) or newest.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "count",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Number of comments to fetch per page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comment sort order. One of: top, newest.",
+            "enum": [
+              "top",
+              "newest"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "aliasOf": "count",
+          "schema": {
+            "type": "integer",
+            "description": "Alias of count.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_comments_list", "title": "List Comments", "public": true },
-      "clients": { "cli": "comments" }
+      "mcp": {
+        "name": "youtube_comments_list",
+        "title": "List Comments",
+        "public": true
+      },
+      "clients": {
+        "cli": "comments"
+      }
     },
     {
       "id": "video_comments_page",
@@ -102,26 +359,136 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "count",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Number of comments to fetch per page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "aliasOf": "count",
+          "schema": {
+            "type": "integer",
+            "description": "Alias of count.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_comments_page", "title": "List Comments Page", "public": true },
-      "clients": { "cli": "comments-page" }
+      "mcp": {
+        "name": "youtube_comments_page",
+        "title": "List Comments Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "comments-page"
+      }
     },
     {
       "id": "video_comment_replies",
       "method": "GET",
       "path": "/v1/youtube/video/{video_id}/comments/{comment_id}/replies",
-      "summary": "List replies to a comment (must be on the first comment page).",
+      "summary": "List replies to a comment that appears on the first comment page. Reply sort is accepted; YouTube often has no separate reply sort.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } },
-        { "name": "comment_id", "in": "path", "required": true, "schema": { "type": "string", "description": "Comment ID from the comments list" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "comment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use the parent YouTube comment ID returned by the comments endpoint."
+          }
+        },
+        {
+          "name": "count",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Number of comments to fetch per page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comment sort order. One of: top, newest.",
+            "enum": [
+              "top",
+              "newest"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "aliasOf": "count",
+          "schema": {
+            "type": "integer",
+            "description": "Alias of count.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_replies_list", "title": "List Comment Replies", "public": true },
-      "clients": { "cli": "replies" }
+      "mcp": {
+        "name": "youtube_replies_list",
+        "title": "List Comment Replies",
+        "public": true
+      },
+      "clients": {
+        "cli": "replies"
+      }
     },
     {
       "id": "video_comment_replies_page",
@@ -131,59 +498,233 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "comment_id", "in": "query", "required": true, "schema": { "type": "string", "description": "Parent comment ID (replies are filtered to it)" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "video_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use an 11-character YouTube video ID or a full YouTube URL for a video, Short, live stream, embed, or youtu.be link."
+          }
+        },
+        {
+          "name": "comment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use the parent YouTube comment ID returned by the comments endpoint."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "count",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Number of comments to fetch per page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "aliasOf": "count",
+          "schema": {
+            "type": "integer",
+            "description": "Alias of count.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_replies_page", "title": "List Comment Replies Page", "public": true },
-      "clients": { "cli": "replies-page" }
+      "mcp": {
+        "name": "youtube_replies_page",
+        "title": "List Comment Replies Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "replies-page"
+      }
     },
     {
       "id": "utility_resolve",
       "method": "GET",
       "path": "/v1/youtube/utility/resolve",
-      "summary": "Resolve a YouTube URL or bare ID into a kind and id (video/channel/playlist/handle).",
+      "summary": "Resolve a YouTube URL or bare id into a kind and canonical id. Handles may be Unicode.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "url", "in": "query", "required": true, "schema": { "type": "string", "description": "Any youtube.com/youtu.be URL or bare ID" } }],
-      "mcp": { "name": "youtube_url_resolve", "title": "Resolve URL", "public": true },
-      "clients": { "cli": "resolve" }
+      "parameters": [
+        {
+          "name": "url",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Paste a full YouTube URL, or a bare video id, channel id, or @handle."
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_url_resolve",
+        "title": "Resolve URL",
+        "public": true
+      },
+      "clients": {
+        "cli": "resolve"
+      }
     },
     {
       "id": "channel_details",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}",
-      "summary": "Get channel details (title, handle, subscribers, video count, description).",
+      "summary": "Get public channel details (title, handle, subscribers, video count).",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } }],
-      "mcp": { "name": "youtube_channel_get", "title": "Get Channel", "public": true },
-      "clients": { "cli": "channel" }
+      "parameters": [
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated response fields to include.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_channel_get",
+        "title": "Get Channel",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel"
+      }
     },
     {
       "id": "channel_about",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/about",
-      "summary": "Get channel about details: description, external links, join date, total views.",
+      "summary": "Channel about tab: description, links, joined date, total views, and country.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } }],
-      "mcp": { "name": "youtube_channel_about", "title": "Get Channel About", "public": true },
-      "clients": { "cli": "channel-about" }
+      "parameters": [
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated response fields to include.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_channel_about",
+        "title": "Get Channel About",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-about"
+      }
     },
     {
       "id": "channel_videos",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/videos",
-      "summary": "List a channel's recent videos (first page).",
+      "summary": "List recent videos on a channel.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_videos", "title": "List Channel Videos", "public": true },
-      "clients": { "cli": "channel-videos" }
+      "mcp": {
+        "name": "youtube_channel_videos",
+        "title": "List Channel Videos",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-videos"
+      }
     },
     {
       "id": "channel_videos_page",
@@ -193,53 +734,227 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_videos_page", "title": "List Channel Videos Page", "public": true },
-      "clients": { "cli": "channel-videos-page" }
+      "mcp": {
+        "name": "youtube_channel_videos_page",
+        "title": "List Channel Videos Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-videos-page"
+      }
     },
     {
       "id": "channel_shorts",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/shorts",
-      "summary": "List a channel's shorts (first page).",
+      "summary": "List Shorts on a channel.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_shorts", "title": "List Channel Shorts", "public": true },
-      "clients": { "cli": "channel-shorts" }
+      "mcp": {
+        "name": "youtube_channel_shorts",
+        "title": "List Channel Shorts",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-shorts"
+      }
     },
     {
       "id": "channel_streams",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/streams",
-      "summary": "List a channel's past live streams (first page).",
+      "summary": "List live and past streams on a channel.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_streams", "title": "List Channel Streams", "public": true },
-      "clients": { "cli": "channel-streams" }
+      "mcp": {
+        "name": "youtube_channel_streams",
+        "title": "List Channel Streams",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-streams"
+      }
     },
     {
       "id": "channel_shorts_page",
       "method": "POST",
       "path": "/v1/youtube/channel/{channel_id}/shorts/page",
-      "summary": "Next page of a channel's shorts.",
+      "summary": "Next page of a channel's Shorts.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_shorts_page", "title": "List Channel Shorts Page", "public": true },
-      "clients": { "cli": "channel-shorts-page" }
+      "mcp": {
+        "name": "youtube_channel_shorts_page",
+        "title": "List Channel Shorts Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-shorts-page"
+      }
     },
     {
       "id": "channel_streams_page",
@@ -249,11 +964,54 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_streams_page", "title": "List Channel Streams Page", "public": true },
-      "clients": { "cli": "channel-streams-page" }
+      "mcp": {
+        "name": "youtube_channel_streams_page",
+        "title": "List Channel Streams Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-streams-page"
+      }
     },
     {
       "id": "channel_playlists_page",
@@ -263,11 +1021,55 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_playlists_page", "title": "List Channel Playlists Page", "public": false },
-      "clients": { "cli": "channel-playlists-page" },
-      "note": "unbacked: keyless tab proto rejected and HTML route renders a shell (verified 2026-11-12); REST resolves 501"
+      "mcp": {
+        "name": "youtube_channel_playlists_page",
+        "title": "List Channel Playlists Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-playlists-page"
+      },
+      "note": "Keyless via the channel Playlists tab. Channels without that tab error unless TUBEALFRED_MVP_YT_API_KEY is set."
     },
     {
       "id": "channel_community_page",
@@ -277,60 +1079,238 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } }
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channel_community_page", "title": "List Channel Community Page", "public": false },
-      "clients": { "cli": "channel-community-page" },
-      "note": "unbacked: keyless tab proto rejected, HTML shell, and no official-API community endpoint (2026-11-12); REST resolves 501"
+      "mcp": {
+        "name": "youtube_channel_community_page",
+        "title": "List Channel Community Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-community-page"
+      },
+      "note": "Keyless via the channel Posts tab. The official YouTube Data API has no community endpoint."
     },
     {
       "id": "channel_playlists",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/playlists",
-      "summary": "List a channel's playlists.",
+      "summary": "List playlists on a channel.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } }],
-      "mcp": { "name": "youtube_channel_playlists", "title": "List Channel Playlists", "public": false },
-      "clients": { "cli": "channel-playlists" },
-      "note": "unbacked: keyless tab proto rejected and HTML route renders a shell (verified 2026-11-12); REST resolves 501"
+      "parameters": [
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_channel_playlists",
+        "title": "List Channel Playlists",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-playlists"
+      },
+      "note": "Keyless via the channel Playlists tab. Channels without that tab (some creators only expose Shows) return an honest error unless TUBEALFRED_MVP_YT_API_KEY is set."
     },
     {
       "id": "channel_community",
       "method": "GET",
       "path": "/v1/youtube/channel/{channel_id}/community",
-      "summary": "List a channel's community posts.",
+      "summary": "List community posts on a channel.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } }],
-      "mcp": { "name": "youtube_channel_community", "title": "List Channel Community", "public": false },
-      "clients": { "cli": "channel-community" },
-      "note": "unbacked: keyless tab proto rejected and HTML route renders a shell (verified 2026-11-12); REST resolves 501"
+      "parameters": [
+        {
+          "name": "channel_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_channel_community",
+        "title": "List Channel Community",
+        "public": true
+      },
+      "clients": {
+        "cli": "channel-community"
+      },
+      "note": "Keyless via the channel Posts tab (backstage posts). No official Data API fallback."
     },
     {
       "id": "playlist_metadata",
       "method": "GET",
       "path": "/v1/youtube/playlist/{playlist_id}/metadata",
-      "summary": "Get playlist metadata (title, owner, item count).",
+      "summary": "Get playlist metadata (title, owner, item count, description when YouTube sends one).",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "playlist_id", "in": "path", "required": true, "schema": { "type": "string", "description": "PL… playlist ID" } }],
-      "mcp": { "name": "youtube_playlist_metadata", "title": "Get Playlist Metadata", "public": true },
-      "clients": { "cli": "playlist-metadata" }
+      "parameters": [
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a YouTube playlist ID or full playlist URL."
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_playlist_metadata",
+        "title": "Get Playlist Metadata",
+        "public": true
+      },
+      "clients": {
+        "cli": "playlist-metadata"
+      }
     },
     {
       "id": "playlist_contents",
       "method": "GET",
       "path": "/v1/youtube/playlist/{playlist_id}",
-      "summary": "List the contents of a playlist (first page).",
+      "summary": "List the contents of a playlist (first page, up to 100).",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "playlist_id", "in": "path", "required": true, "schema": { "type": "string", "description": "PL… playlist ID" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 50)" } }
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a YouTube playlist ID or full playlist URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-100). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_playlist_get", "title": "Get Playlist", "public": true },
-      "clients": { "cli": "playlist" }
+      "mcp": {
+        "name": "youtube_playlist_get",
+        "title": "Get Playlist",
+        "public": true
+      },
+      "clients": {
+        "cli": "playlist"
+      }
     },
     {
       "id": "playlist_page",
@@ -340,39 +1320,379 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 50)" } }
+        {
+          "name": "playlist_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a YouTube playlist ID or full playlist URL."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-100). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_playlist_page", "title": "Get Playlist Page", "public": true },
-      "clients": { "cli": "playlist-page" }
+      "mcp": {
+        "name": "youtube_playlist_page",
+        "title": "Get Playlist Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "playlist-page"
+      }
     },
     {
       "id": "search",
       "method": "GET",
       "path": "/v1/youtube/search",
-      "summary": "Search YouTube for videos matching a query.",
+      "summary": "Search YouTube. Filters map to the public search-chip protobuf (type, date, duration, features, sort). channel_id limits the search to that channel's search page.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "query", "in": "query", "required": true, "schema": { "type": "string", "description": "Search text" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 10)" } }
+        {
+          "name": "query",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Search query string."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "channel_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "upload_date",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Filter by upload date. One of: all, today, week, month, year.",
+            "enum": [
+              "all",
+              "today",
+              "week",
+              "month",
+              "year"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "duration",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Filter by video duration. One of: all, under_three_mins, three_to_twenty_mins, over_twenty_mins.",
+            "enum": [
+              "all",
+              "under_three_mins",
+              "three_to_twenty_mins",
+              "over_twenty_mins"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Search ranking preference. One of: relevance, popularity.",
+            "enum": [
+              "relevance",
+              "popularity"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Restrict result type. One of: all, video, shorts, channel, playlist, movie.",
+            "enum": [
+              "all",
+              "video",
+              "shorts",
+              "channel",
+              "playlist",
+              "movie"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "features",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated feature filters: hd, subtitles, creative_commons, 3d, live, purchased, 4k, 360, location, hdr, vr180.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "live",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Shortcut for features=live.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "shorts",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Shortcut for type=shorts.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_search_query", "title": "Search Videos", "public": true },
-      "clients": { "cli": "search" }
+      "mcp": {
+        "name": "youtube_search_query",
+        "title": "Search Videos",
+        "public": true
+      },
+      "clients": {
+        "cli": "search"
+      }
     },
     {
       "id": "search_page",
       "method": "POST",
       "path": "/v1/youtube/search/page",
-      "summary": "Next page of search results.",
+      "summary": "Next page of search results. The continuation token already includes filters from the first page.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 10)" } }
+        {
+          "name": "query",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Search query string."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "channel_id",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Use a channel ID, @handle, username, or full YouTube channel URL.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "upload_date",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Filter by upload date. One of: all, today, week, month, year.",
+            "enum": [
+              "all",
+              "today",
+              "week",
+              "month",
+              "year"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "duration",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Filter by video duration. One of: all, under_three_mins, three_to_twenty_mins, over_twenty_mins.",
+            "enum": [
+              "all",
+              "under_three_mins",
+              "three_to_twenty_mins",
+              "over_twenty_mins"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Search ranking preference. One of: relevance, popularity.",
+            "enum": [
+              "relevance",
+              "popularity"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Restrict result type. One of: all, video, shorts, channel, playlist, movie.",
+            "enum": [
+              "all",
+              "video",
+              "shorts",
+              "channel",
+              "playlist",
+              "movie"
+            ],
+            "nullable": true
+          }
+        },
+        {
+          "name": "features",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated feature filters: hd, subtitles, creative_commons, 3d, live, purchased, 4k, 360, location, hdr, vr180.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "live",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Shortcut for features=live.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "shorts",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "description": "Shortcut for type=shorts.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_search_page", "title": "Search Videos Page", "public": true },
-      "clients": { "cli": "search-page" }
+      "mcp": {
+        "name": "youtube_search_page",
+        "title": "Search Videos Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "search-page"
+      }
     },
     {
       "id": "search_suggestions",
@@ -381,9 +1701,46 @@
       "summary": "YouTube autocomplete suggestions for a query.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "query", "in": "query", "required": true, "schema": { "type": "string", "description": "Search text" } }],
-      "mcp": { "name": "youtube_search_suggest", "title": "Search Suggestions", "public": true },
-      "clients": { "cli": "suggestions" }
+      "parameters": [
+        {
+          "name": "q",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "At least 2 characters."
+          }
+        },
+        {
+          "name": "prev",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Optional previous query context.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "query",
+          "in": "query",
+          "required": false,
+          "aliasOf": "q",
+          "schema": {
+            "type": "string",
+            "description": "Alias of q.",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_search_suggest",
+        "title": "Search Suggestions",
+        "public": true
+      },
+      "clients": {
+        "cli": "suggestions"
+      }
     },
     {
       "id": "search_hashtag",
@@ -393,11 +1750,66 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "tag", "in": "query", "required": true, "schema": { "type": "string", "description": "Hashtag without '#'" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 10)" } }
+        {
+          "name": "hashtag",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a hashtag with or without the # prefix."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Leave blank for the first page.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "tag",
+          "in": "query",
+          "required": false,
+          "aliasOf": "hashtag",
+          "schema": {
+            "type": "string",
+            "description": "Alias of hashtag.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_search_hashtag", "title": "Search Hashtag", "public": true },
-      "clients": { "cli": "hashtag" }
+      "mcp": {
+        "name": "youtube_search_hashtag",
+        "title": "Search Hashtag",
+        "public": true
+      },
+      "clients": {
+        "cli": "hashtag"
+      }
     },
     {
       "id": "search_hashtag_page",
@@ -407,63 +1819,223 @@
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "continuation", "in": "query", "required": true, "schema": { "type": "string", "description": "Opaque nextToken from the previous call" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 10)" } }
+        {
+          "name": "hashtag",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Use a hashtag with or without the # prefix."
+          }
+        },
+        {
+          "name": "continuation_token",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "description": "Pagination continuation token."
+          }
+        },
+        {
+          "name": "continuation",
+          "in": "query",
+          "required": false,
+          "aliasOf": "continuation_token",
+          "schema": {
+            "type": "string",
+            "description": "Alias of continuation_token.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "tag",
+          "in": "query",
+          "required": false,
+          "aliasOf": "hashtag",
+          "schema": {
+            "type": "string",
+            "description": "Alias of hashtag.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_search_hashtag_page", "title": "Search Hashtag Page", "public": true },
-      "clients": { "cli": "hashtag-page" }
+      "mcp": {
+        "name": "youtube_search_hashtag_page",
+        "title": "Search Hashtag Page",
+        "public": true
+      },
+      "clients": {
+        "cli": "hashtag-page"
+      }
     },
     {
       "id": "trending",
       "method": "GET",
       "path": "/v1/youtube/trending",
-      "summary": "List videos currently on the YouTube trending feed for a region.",
+      "summary": "List videos currently on the YouTube trending feed for a region. Keyless calls are walled; set TUBEALFRED_MVP_YT_API_KEY for the official chart.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "region", "in": "query", "required": false, "schema": { "type": "string", "description": "Two-letter region code, e.g. TW, US (default US)" } }],
-      "mcp": { "name": "youtube_trending", "title": "List Trending", "public": true },
-      "clients": { "cli": "trending" },
+      "parameters": [
+        {
+          "name": "region",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Extension beyond the hosted schema: two-letter region code, e.g. TW, US (default US).",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_trending",
+        "title": "List Trending",
+        "public": true
+      },
+      "clients": {
+        "cli": "trending"
+      },
       "note": "walled keyless (verified 2026-11-12); enable TUBEALFRED_MVP_YT_API_KEY for the official-API fallback"
     },
     {
       "id": "trending_shorts",
       "method": "GET",
       "path": "/v1/youtube/trending/shorts",
-      "summary": "List the shorts version of the trending feed for a region.",
+      "summary": "List the shorts version of the trending feed. Keyless and official charts do not expose this.",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
-      "parameters": [{ "name": "region", "in": "query", "required": false, "schema": { "type": "string", "description": "Two-letter region code, e.g. TW, US (default US)" } }],
-      "mcp": { "name": "youtube_trending_shorts", "title": "List Trending Shorts", "public": true },
-      "clients": { "cli": "trending-shorts" },
+      "parameters": [
+        {
+          "name": "region",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Extension beyond the hosted schema: two-letter region code, e.g. TW, US (default US).",
+            "nullable": true
+          }
+        }
+      ],
+      "mcp": {
+        "name": "youtube_trending_shorts",
+        "title": "List Trending Shorts",
+        "public": true
+      },
+      "clients": {
+        "cli": "trending-shorts"
+      },
       "note": "walled keyless and not available in the official API's trending charts (verified 2026-11-12); returns explanatory error"
     },
     {
       "id": "videos_batch",
       "method": "POST",
       "path": "/v1/youtube/videos:batch",
-      "summary": "Batch video details (≤50 IDs per call).",
+      "summary": "Batch video details (≤50 IDs or video URLs per call).",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "ids", "in": "query", "required": true, "schema": { "type": "array", "items": "string", "description": "Up to 50 video IDs" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Optional cap, 1-50 (default 50)" } }
+        {
+          "name": "ids",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": "string",
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "YouTube video IDs or full video URLs. Mixed forms are accepted."
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated response fields to include.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_videos_batch", "title": "Batch Videos", "public": true },
-      "clients": { "cli": "videos-batch" }
+      "mcp": {
+        "name": "youtube_videos_batch",
+        "title": "Batch Videos",
+        "public": true
+      },
+      "clients": {
+        "cli": "videos-batch"
+      }
     },
     {
       "id": "channels_batch",
       "method": "POST",
       "path": "/v1/youtube/channels:batch",
-      "summary": "Batch channel details (≤50 IDs/handles per call).",
+      "summary": "Batch channel details (≤50 IDs, handles, or channel URLs per call).",
       "credit_cost": "self-hosted: free",
       "deprecated": false,
       "parameters": [
-        { "name": "ids", "in": "query", "required": true, "schema": { "type": "array", "items": "string", "description": "Up to 50 channel IDs or @handles" } },
-        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Optional cap, 1-50 (default 50)" } }
+        {
+          "name": "ids",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "array",
+            "items": "string",
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "YouTube channel IDs, handles, usernames, or full channel URLs. Mixed forms are accepted."
+          }
+        },
+        {
+          "name": "fields",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "description": "Comma-separated response fields to include.",
+            "nullable": true
+          }
+        },
+        {
+          "name": "max_results",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "integer",
+            "description": "Optional cap on returned items (1-50). Omit it to use the default page size.",
+            "nullable": true
+          }
+        }
       ],
-      "mcp": { "name": "youtube_channels_batch", "title": "Batch Channels", "public": true },
-      "clients": { "cli": "channels-batch" }
+      "mcp": {
+        "name": "youtube_channels_batch",
+        "title": "Batch Channels",
+        "public": true
+      },
+      "clients": {
+        "cli": "channels-batch"
+      }
     }
   ]
 }
