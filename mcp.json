@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tubealfred-mvp": {
+      "command": "node",
+      "args": ["dist/index.js"]
+    }
+  }
+}

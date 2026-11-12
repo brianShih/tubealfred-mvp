@@ -1,0 +1,19 @@
+{
+  "identifier": "tubealfred-mvp",
+  "name": "TubeAlfred MVP (self-hosted)",
+  "version": "0.3.0",
+  "description": "Keyless self-hosted YouTube research tools for agents: transcripts, video, channel, search, comments, playlists, related, batches. Independent implementation inspired by the TubeAlfred operation manifest format; not affiliated with TubeAlfred.",
+  "author": "tubealfred-mvp contributors",
+  "license": "MIT",
+  "mcpServers": {
+    "tubealfred-mvp": {
+      "command": "node",
+      "args": ["dist/index.js"]
+    }
+  },
+  "skills": [
+    "skills/youtube-video-research",
+    "skills/youtube-audience-research",
+    "skills/youtube-discovery-research"
+  ]
+}
