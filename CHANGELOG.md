@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — 2026-11-12
+
+- Phase 6 hosting layer: multi-tenant credit wallet (`src/wallet.ts`, JSON ledger,
+  plans free 50 / plus 5,000 / pro 12,000, monthly refill) behind `TUBEALFRED_MVP_WALLET=1`.
+- REST charges credits per successful call (batches by resolved count); responses carry
+  `x-credits-charged` / `x-credits-remaining`; zero-balance callers get 402.
+- Key management: `POST /v1/auth/keys` (admin key or first-key localhost bootstrap),
+  `GET /v1/wallet/balance`, `GET /v1/wallet/usage`.
+- Google OAuth scaffold (`/v1/auth/google/start|callback`) activates with
+  `TUBEALFRED_MVP_GOOGLE_CLIENT_ID/_SECRET/_REDIRECT`; 501 with guidance otherwise.
+- Deployment: Dockerfile, docker-compose.yml with `./data` volume, `.env.example`.
+
 ## 0.3.0 — 2026-11-12
 
 - Contract at full 35-operation parity with the reference manifest (30 public MCP tools).

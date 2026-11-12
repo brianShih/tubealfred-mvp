@@ -1,0 +1,17 @@
+services:
+  tubealfred-mvp:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      # auth mode A: shared static key
+      - TUBEALFRED_MVP_API_KEY=${TUBEALFRED_MVP_API_KEY:-}
+      # auth mode B: multi-tenant credit wallet
+      - TUBEALFRED_MVP_WALLET=${TUBEALFRED_MVP_WALLET:-}
+      - TUBEALFRED_MVP_ADMIN_KEY=${TUBEALFRED_MVP_ADMIN_KEY:-}
+      - TUBEALFRED_MVP_RATE=${TUBEALFRED_MVP_RATE:-60}
+      # optional: walled-listing fallback via official API
+      - TUBEALFRED_MVP_YT_API_KEY=${TUBEALFRED_MVP_YT_API_KEY:-}
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped

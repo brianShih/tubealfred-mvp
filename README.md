@@ -36,6 +36,29 @@ curl -H "x-api-key: ta_mvp_..." http://127.0.0.1:<port>/v1/youtube/video/dQw4w9W
 - 冪等：POST 帶 `Idempotency-Key` 標頭，24 小時內重放同回應（`idempotency-replayed: true`）。
 - 未支援操作（`note: unbacked`）回 501＋原因。
 
+### 錢包模式（多租戶積分）— `TUBEALFRED_MVP_WALLET=1`
+
+```sh
+# 首枚金鑰：錢包空的時候可在 127.0.0.1 直接 bootstrap；之後需 TUBEALFRED_MVP_ADMIN_KEY
+curl -X POST http://127.0.0.1:3000/v1/auth/keys -d '{"plan":"free"}'
+curl -H "x-api-key: <key>" http://127.0.0.1:3000/v1/youtube/video/dQw4w9WgXcQ   # 回應帶 x-credits-charged/remaining
+curl -H "x-api-key: <key>" http://127.0.0.1:3000/v1/wallet/balance
+```
+
+- 方案積分：free 50/月、plus 5,000/月、pro 12,000/月，月週期自動補滿（JSON 帳本 `data/wallet.json`）。
+- 計費：成功呼叫 1 分（批次按 resolved 數計）；失敗/抓不到不扣費；餘額 0 → 402。
+
+### 部署（Docker）
+
+```sh
+cp .env.example .env   # 填入鑑權/金鑰
+docker compose up -d --build
+# 帳本與日誌在 ./data/
+```
+
+- `Dockerfile`：node:22-alpine，僅 production 依賴＋dist；健康即可用度由 compose restart 政策照看。
+- OAuth：填 `TUBEALFRED_MVP_GOOGLE_*` 三個變數後 `/v1/auth/google/start` 開始登入、callback 自動發發行金鑰。
+
 ## Tools（26 公開 MCP 工具 + 3 REST/CLI only）
 
 工具命名與 REST/CLI 映射沿原版：`youtube_*`、`/v1/youtube/…`、`clients.cli`。
