@@ -1,0 +1,27 @@
+{
+  "name": "tubealfred-mvp",
+  "version": "0.1.0",
+  "description": "Self-hosted, keyless YouTube MCP server (TubeAlfred-style) — transcripts, video, channel, search, comments",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "bin": {
+    "tubealfred-mvp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "node scripts/sync-contract.mjs && tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "npm run build && node --test tests/smoke.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

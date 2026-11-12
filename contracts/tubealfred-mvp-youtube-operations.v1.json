@@ -1,0 +1,117 @@
+{
+  "contract_name": "tubealfred-mvp-youtube-operations",
+  "schema_version": 1,
+  "manifest_version": "0.1.0",
+  "api": { "title": "TubeAlfred MVP YouTube Tools", "version": "0.1.0", "base_path": "/v1", "note": "MVP: tools call YouTube directly (keyless). REST paths are reserved for API parity." },
+  "operation_count": 8,
+  "operations": [
+    {
+      "id": "video_details",
+      "method": "GET",
+      "path": "/v1/youtube/video/{video_id}",
+      "summary": "Get public video details (title, channel, views, length).",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } }
+      ],
+      "mcp": { "name": "youtube_video_get", "title": "Get Video", "public": true },
+      "clients": { "cli": "video" }
+    },
+    {
+      "id": "video_transcript_fast",
+      "method": "GET",
+      "path": "/v1/youtube/video/{video_id}/transcript",
+      "summary": "Fetch the available transcript (caption track) of a video with timestamps.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } },
+        { "name": "lang", "in": "query", "required": false, "schema": { "type": "string", "description": "Preferred caption language code, e.g. en, zh-TW" } }
+      ],
+      "mcp": { "name": "youtube_video_transcript", "title": "Get Video Transcript", "public": true },
+      "clients": { "cli": "transcript" }
+    },
+    {
+      "id": "utility_resolve",
+      "method": "GET",
+      "path": "/v1/youtube/utility/resolve",
+      "summary": "Resolve a YouTube URL into a kind and id (video/channel/playlist/handle).",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "url", "in": "query", "required": true, "schema": { "type": "string", "description": "Any youtube.com or youtu.be URL" } }
+      ],
+      "mcp": { "name": "youtube_url_resolve", "title": "Resolve URL", "public": true },
+      "clients": { "cli": "resolve" }
+    },
+    {
+      "id": "channel_details",
+      "method": "GET",
+      "path": "/v1/youtube/channel/{channel_id}",
+      "summary": "Get channel details (title, handle, subscribers, video count, description).",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } }
+      ],
+      "mcp": { "name": "youtube_channel_get", "title": "Get Channel", "public": true },
+      "clients": { "cli": "channel" }
+    },
+    {
+      "id": "channel_videos",
+      "method": "GET",
+      "path": "/v1/youtube/channel/{channel_id}/videos",
+      "summary": "List a channel's recent videos (first page).",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "channel_id", "in": "path", "required": true, "schema": { "type": "string", "description": "UC channel ID or @handle" } },
+        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+      ],
+      "mcp": { "name": "youtube_channel_videos", "title": "List Channel Videos", "public": true },
+      "clients": { "cli": "channel-videos" }
+    },
+    {
+      "id": "search",
+      "method": "GET",
+      "path": "/v1/youtube/search",
+      "summary": "Search YouTube for videos matching a query.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "query", "in": "query", "required": true, "schema": { "type": "string", "description": "Search text" } },
+        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 10)" } }
+      ],
+      "mcp": { "name": "youtube_search_query", "title": "Search Videos", "public": true },
+      "clients": { "cli": "search" }
+    },
+    {
+      "id": "video_comments",
+      "method": "GET",
+      "path": "/v1/youtube/video/{video_id}/comments",
+      "summary": "List top comments of a video (first page of the comment section).",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "video_id", "in": "path", "required": true, "schema": { "type": "string", "description": "11-character YouTube video ID" } },
+        { "name": "max_results", "in": "query", "required": false, "schema": { "type": "integer", "description": "Cap results, 1-50 (default 20)" } }
+      ],
+      "mcp": { "name": "youtube_comments_list", "title": "List Comments", "public": true },
+      "clients": { "cli": "comments" }
+    },
+    {
+      "id": "trending",
+      "method": "GET",
+      "path": "/v1/youtube/trending",
+      "summary": "List videos currently on the YouTube trending feed for a region.",
+      "credit_cost": "self-hosted: free",
+      "deprecated": false,
+      "parameters": [
+        { "name": "region", "in": "query", "required": false, "schema": { "type": "string", "description": "Two-letter region code, e.g. TW, US (default US)" } }
+      ],
+      "mcp": { "name": "youtube_trending", "title": "List Trending", "public": true },
+      "clients": { "cli": "trending" }
+    }
+  ]
+}
